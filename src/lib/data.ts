@@ -3,6 +3,7 @@ import { createClient } from "./supabase/server";
 import { NOTE_FIELDS, PAGE_SIZE, PROFILE_FIELDS } from "./constants";
 import { searchFilter } from "./validation";
 import type { NoteWithAuthor } from "./database.types";
+import { resolveThemePreference } from "./theme";
 import { FORMATS, type ContentFormat } from "./viewer/types";
 
 export async function listNotes({
@@ -66,4 +67,11 @@ export async function ensureProfile() {
       "Impossible de préparer votre profil. Réessayez dans un instant.",
     );
   return data;
+}
+
+export async function getUserThemePreference(userId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase.from("user_preferences")
+    .select("theme").eq("user_id", userId).maybeSingle();
+  return resolveThemePreference(data?.theme);
 }

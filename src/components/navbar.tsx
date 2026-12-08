@@ -14,6 +14,7 @@ import type { User } from "@supabase/supabase-js";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/actions/auth";
 import { LanguagePicker } from "./language-picker";
+import { ThemePicker } from "./theme";
 
 export async function Navbar({
   user,
@@ -47,6 +48,7 @@ export async function Navbar({
           )}
         </div>
         <div className="nav-actions">
+          <ThemePicker />
           {adminControl}
           {user && isAdmin && (
             <Link

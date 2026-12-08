@@ -55,7 +55,8 @@ test.describe("browser locale", () => {
     const source = page.locator("#viewer-source");
     const content = "Mon profil\nConfidentialité\n<script>text only</script>";
     await source.fill(content);
-    await page.locator(".language-picker select").selectOption("en");
+    await page.locator(".language-trigger").click();
+    await page.locator("#language-options").getByRole("button", { name: "English", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(source).toHaveValue(content);
     await expect(
@@ -80,9 +81,11 @@ test("every available language renders and fits the viewport", async ({
 }) => {
   await page.goto("/");
   for (const [locale, name] of Object.entries(LANGUAGE_NAMES)) {
-    await page.locator(".language-picker select").selectOption({ label: name });
+    const trigger = page.locator(".language-trigger");
+    await trigger.click();
+    await page.locator("#language-options").getByRole("button", { name, exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
-    await expect(page.locator(".language-picker select")).toHaveValue(locale);
+    await expect(trigger).toContainText(name);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

@@ -1,5 +1,6 @@
 import type { NoteColor } from "./constants";
 import type { AdminOverview } from "./admin.types";
+import type { ThemePreference } from "./theme";
 import type { ContentFormat, ContentKind } from "./viewer/types";
 
 export type Profile = {
@@ -27,6 +28,12 @@ export type NoteWithAuthor = Note & { author: Profile | null };
 export type Database = {
   public: {
     Tables: {
+      user_preferences: {
+        Row: { user_id: string; theme: ThemePreference };
+        Insert: { user_id: string; theme?: ThemePreference };
+        Update: { user_id?: string; theme?: ThemePreference };
+        Relationships: [];
+      };
       profiles: {
         Row: Profile;
         Insert: {

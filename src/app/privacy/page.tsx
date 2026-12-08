@@ -233,6 +233,11 @@ export default async function Privacy() {
         </p>
         <p>
           {t(
+            "Pastly suit le thème de votre système par défaut. Si vous changez ce réglage, votre choix est enregistré dans votre compte ou, sans connexion, dans un cookie valable un an.",
+          )}
+        </p>
+        <p>
+          {t(
             "Des cookies techniques permettent de conserver votre session et de sécuriser les parcours de connexion ou de récupération. Ils sont nécessaires aux fonctionnalités d’authentification que vous demandez. Vous pouvez les supprimer ou les bloquer dans votre navigateur, mais la connexion et la persistance de session peuvent alors ne plus fonctionner.",
           )}
         </p>

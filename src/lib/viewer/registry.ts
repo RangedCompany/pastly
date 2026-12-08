@@ -78,7 +78,7 @@ const plugins: readonly RendererPlugin[] = [
       "sh",
     ],
     mimeTypes: ["text/javascript", "text/html", "text/css"],
-    capabilities: ["copy", "source", "download"],
+    capabilities: ["copy", "source", "download", "png"],
     parse: source,
   },
   {

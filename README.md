@@ -76,6 +76,9 @@ Pour une installation neuve, appliquer les migrations dans cet ordre :
 3. `supabase/migrations/202611050001_universal_viewer.sql`
 4. `supabase/migrations/202611060001_profile_avatars.sql`
 5. `supabase/migrations/202611250001_paste_length.sql`
+6. `supabase/migrations/202612080001_user_preferences.sql`
+
+La dernière migration enregistre le thème des comptes dans `user_preferences`. Chaque compte accède uniquement à sa propre préférence. Le réglage initial suit le système. Sans compte, le choix reste dans un cookie du navigateur.
 
 Pour une installation existante, appliquer uniquement les migrations manquantes, dans cet ordre. La quatrième ajoute `profiles.avatar_path`, les privilèges de colonne et le bucket public `avatars`. Les écritures Storage sont réservées au dossier de l’utilisateur connecté ; les images existantes ne sont pas écrasées. Un échec d’enregistrement du profil retire le nouvel objet ; un remplacement ou une suppression nettoie l’ancienne image via l’API Storage. Si ce nettoyage échoue, un avertissement serveur demande de le reprendre. Ne pas réexécuter ni modifier les migrations historiques. La migration V2 ajoute :
 

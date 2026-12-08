@@ -68,9 +68,36 @@ beforeAll(async () => {
     ),
   );
   await db.exec(readFileSync(new URL("../supabase/migrations/202611250001_paste_length.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/202612080001_user_preferences.sql", import.meta.url), "utf8"));
 });
 afterAll(async () => {
   await db?.close();
+});
+
+describe("préférence de thème privée", () => {
+  const upsert = (user: string, theme: string) => db.query(
+    `insert into public.user_preferences (user_id, theme) values ($1, $2)
+     on conflict (user_id) do update set user_id = excluded.user_id, theme = excluded.theme returning theme`,
+    [user, theme],
+  );
+
+  it("conserve les trois thèmes par compte et isole les préférences", async () => {
+    const read = () => db.query("select theme from public.user_preferences");
+    await as("authenticated", A, async () => {
+      expect((await db.query("insert into public.user_preferences (user_id) values ($1) returning theme", [A])).rows).toEqual([{ theme: "system" }]);
+      expect((await upsert(A, "light")).rows).toEqual([{ theme: "light" }]);
+      expect((await upsert(A, "dark")).rows).toEqual([{ theme: "dark" }]);
+    }, true);
+    expect((await as("authenticated", A, read)).rows).toEqual([{ theme: "dark" }]);
+    await as("authenticated", B, async () => {
+      expect((await read()).rows).toEqual([]);
+      expect((await upsert(B, "light")).rows).toEqual([{ theme: "light" }]);
+    });
+    await expect(as("authenticated", B, () => upsert(A, "light"))).rejects.toThrow();
+    await expect(as("authenticated", A, () => upsert(A, "other"))).rejects.toThrow();
+    await expect(as("anon", null, read)).rejects.toThrow();
+    expect((await as("authenticated", A, () => upsert(A, "system"))).rows).toEqual([{ theme: "system" }]);
+  });
 });
 
 describe("RLS notes, privilèges et confidentialité", () => {

@@ -227,6 +227,107 @@ test("code coloré, indentation, original téléchargeable et plein écran", asy
   await page.keyboard.press("Escape");
   await expect(page.locator(".workspace-fullscreen")).toHaveCount(0);
 });
+test("capture le code sélectionné, personnalise et exporte le PNG", async ({ page, context, isMobile }) => {
+  const text = "const before = 1;\nconst selected = 'Pastly';\nconst after = 3;";
+  await source(page, text, "typescript");
+  const editor = page.locator("#viewer-source");
+  await editor.evaluate((element: HTMLTextAreaElement) => {
+    const start = element.value.indexOf("const selected");
+    element.setSelectionRange(start, element.value.indexOf("const after"));
+  });
+  await page.getByRole("button", { name: "Plein écran", exact: true }).click();
+  const capture = page.getByRole("button", { name: "Capture", exact: true });
+  await capture.click();
+  const dialog = page.getByRole("dialog", { name: "Capture de code" });
+  await expect(dialog.getByLabel("Début", { exact: true })).toHaveValue("2");
+  await expect(dialog.getByLabel("Fin", { exact: true })).toHaveValue("2");
+  const canvas = dialog.getByRole("img", { name: "Aperçu de la capture" });
+  await expect(canvas).toBeVisible();
+  const png = dialog.getByRole("button", { name: "Télécharger le PNG" });
+  await dialog.getByLabel("Début", { exact: true }).fill("3");
+  await expect(png).toBeDisabled();
+  await dialog.getByLabel("Début", { exact: true }).fill("1");
+  await dialog.getByLabel("Titre", { exact: true }).fill("extrait.ts");
+  await dialog.getByRole("combobox", { name: "Thème", exact: true }).selectOption("github-light");
+  await dialog.getByRole("button", { name: "Transparent" }).click();
+  await dialog.getByLabel("Ombre", { exact: true }).uncheck();
+  await expect(png).toBeEnabled();
+  const [width, height, alpha] = await canvas.evaluate((element: HTMLCanvasElement) => [
+    element.width, element.height, element.getContext("2d")!.getImageData(0, 0, 1, 1).data[3],
+  ]);
+  expect(alpha).toBe(0);
+  const download = page.waitForEvent("download");
+  await png.click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe("extrait.ts.png");
+  const bytes = await readFile((await file.path())!);
+  expect(bytes.subarray(1, 4).toString()).toBe("PNG");
+  expect(bytes.readUInt32BE(16)).toBe(width);
+  expect(bytes.readUInt32BE(20)).toBe(height);
+
+  if (!isMobile) {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await dialog.getByRole("button", { name: "Copier l’image" }).click();
+    await expect(dialog.getByText("Image copiée", { exact: true })).toBeVisible();
+    expect(await page.evaluate(async () => (await navigator.clipboard.read())[0].types)).toContain("image/png");
+  }
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.locator(".workspace-fullscreen")).toBeVisible();
+  await expect(editor).toHaveValue(text);
+});
+test("sélection dans l’aperçu, thème système et capture sans clignotement", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const html = page.locator("html");
+  const themeButton = page.getByRole("button", { name: "Thème de Pastly" });
+  const editor = page.locator("#viewer-source");
+  await expect(html).toHaveAttribute("data-theme", "system");
+  await expect(themeButton).toHaveAccessibleDescription("Système");
+  await expect(editor).toHaveCSS("background-color", "rgb(26, 36, 30)");
+  await themeButton.click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await expect(editor).toHaveCSS("background-color", "rgb(252, 252, 250)");
+  await page.reload();
+  await expect(themeButton).toHaveAccessibleDescription("Clair");
+  await themeButton.click();
+  await expect(themeButton).toHaveAccessibleDescription("Sombre");
+  await themeButton.click();
+  await expect(themeButton).toHaveAccessibleDescription("Système");
+
+  await source(page, "const first = 1;\nconst second = 2;\nconst third = 3;\nconst fourth = 4;", "typescript");
+  const code = page.locator(".code-view code");
+  await expect(code.locator("span[style]").first()).toHaveCSS("color", "rgb(249, 117, 131)");
+  await editor.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(0, 5));
+  await code.evaluate((element) => {
+    const lines = element.querySelectorAll(".code-line");
+    const selection = document.getSelection()!;
+    const range = document.createRange();
+    range.setStart(lines[1], 0);
+    range.setEnd(lines[3], 0);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  });
+  await page.getByRole("button", { name: "Capture", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Capture de code" });
+  await expect(dialog.getByLabel("Début", { exact: true })).toHaveValue("2");
+  await expect(dialog.getByLabel("Fin", { exact: true })).toHaveValue("3");
+  const theme = dialog.getByRole("combobox", { name: "Thème", exact: true });
+  await expect(theme.locator("option:checked")).toHaveText("Selon Pastly · One Dark Pro");
+  const canvas = dialog.getByRole("img", { name: "Aperçu de la capture" });
+  await expect(canvas).toBeVisible();
+  await canvas.evaluate((element) => {
+    new MutationObserver(() => { element.dataset.visibilityChanged = "true"; })
+      .observe(element, { attributeFilter: ["hidden"] });
+  });
+
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(theme.locator("option:checked")).toHaveText("Selon Pastly · GitHub Light");
+  await theme.selectOption("dracula");
+  await dialog.getByRole("slider", { name: /^Marge/ }).fill("64");
+  await expect(dialog.getByRole("button", { name: "Télécharger le PNG" })).toBeEnabled();
+  await expect(canvas).toBeVisible();
+  await expect(canvas).not.toHaveAttribute("data-visibility-changed", "true");
+});
 test("CSV cité : tableau, tri, recherche ; texte ambigu en fallback", async ({
   page,
 }) => {

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { saveNote } from "@/app/actions/notes";
 import { detectContent } from "@/lib/viewer/detect";
+import { selectedCodeLines } from "@/lib/viewer/code-capture";
 import {
   FORMATS,
   FORMAT_LABELS,
@@ -84,6 +85,7 @@ export function ViewerWorkspace({
   const [message, setMessage] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const sourceInput = useRef<HTMLTextAreaElement>(null);
   const acquisition = useRef(0);
   const [state, action, pending] = useActionState(
     saveNote.bind(null, note?.id ?? null),
@@ -132,7 +134,8 @@ export function ViewerWorkspace({
   useEffect(() => {
     if (!fullscreen) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFullscreen(false);
+      if (event.key === "Escape" && !(event.target instanceof Element && event.target.closest("dialog[open]")))
+        setFullscreen(false);
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
@@ -357,6 +360,7 @@ export function ViewerWorkspace({
               </div>
               <textarea
                 id="viewer-source"
+                ref={sourceInput}
                 value={content}
                 maxLength={MAX_TEXT_LENGTH}
                 spellCheck={false}
@@ -441,6 +445,14 @@ export function ViewerWorkspace({
                   content={preview}
                   format={format}
                   color={color}
+                  getCapture={() => {
+                    const editor = sourceInput.current;
+                    return {
+                      content,
+                      title: filename || title,
+                      range: editor ? selectedCodeLines(editor.value, editor.selectionStart, editor.selectionEnd) : undefined,
+                    };
+                  }}
                 />
               </div>
             </div>

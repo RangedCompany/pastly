@@ -3,6 +3,7 @@ import { useTranslations } from "@/components/i18n";
 import { TranslatedText } from "@/components/i18n";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import type { CodeCaptureInput } from "@/lib/viewer/code-capture";
 import { getRenderer } from "@/lib/viewer/registry";
 import { RendererBoundary } from "./renderer-boundary";
 import {
@@ -25,10 +26,14 @@ export function ContentPreview({
   content,
   format,
   color = "yellow",
+  title,
+  getCapture,
 }: {
   content: string;
   format: ContentFormat;
   color?: string;
+  title?: string;
+  getCapture?: () => Pick<CodeCaptureInput, "content" | "range" | "title">;
 }) {
   const t = useTranslations();
   const renderer = getRenderer(format);
@@ -117,7 +122,12 @@ export function ContentPreview({
     markdown: () => <Markdown content={content} />,
     mermaid: () => <Mermaid content={content} />,
     code: () => (
-      <Code content={content} language={format === "code" ? "text" : format} />
+      <Code
+        content={content}
+        language={format === "code" ? "text" : format}
+        title={title}
+        getCapture={getCapture}
+      />
     ),
     structured: () => result && <Structured value={result.value} />,
     table: () => result?.rows && <Table rows={result.rows} />,

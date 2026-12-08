@@ -86,7 +86,11 @@ export default async function NotePage({
                 format={note.format}
                 filename={note.original_filename}
               />
-              <ContentPreview content={note.content} format={note.format} />
+              <ContentPreview
+                content={note.content}
+                format={note.format}
+                title={note.original_filename || note.title}
+              />
               <noscript>
                 {t("Le rendu de ce format nécessite JavaScript.")}
                 <pre className="document-source">{note.content}</pre>
